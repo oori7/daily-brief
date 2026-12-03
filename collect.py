@@ -36,7 +36,7 @@ def enrich(a):
    body=' '.join(p.get_text(' ',strip=True) for p in node.find_all('p'));a['excerpt']=body[:4500] or a['excerpt']
  except Exception:pass
  return a
-api=os.environ.get('GEMINI_API_KEY'); model=os.environ.get('GEMINI_MODEL','gemini-2.5-flash-lite')
+api=os.environ.get('GEMINI_API_KEY'); model=os.environ.get('GEMINI_MODEL','gemini-3.5-flash-lite')
 if not api:raise SystemExit('GEMINI_API_KEY missing')
 path=Path('data');path.mkdir(exist_ok=True)
 if (path/f'{key}.json').exists():raise SystemExit('Briefing already exists')

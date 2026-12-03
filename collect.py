@@ -49,8 +49,56 @@ for rows,st in results:
   if k not in seen:seen.add(k);articles.append(a)
 with ThreadPoolExecutor(max_workers=8) as pool:articles=list(pool.map(enrich,articles))
 def ai(prompt):
- r=requests.post(f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',headers={'x-goog-api-key':api},json={'contents':[{'parts':[{'text':prompt}]}],'generationConfig':{'responseMimeType':'application/json','temperature':0.2}},timeout=180)
- r.raise_for_status();return json.loads(r.json()['candidates'][0]['content']['parts'][0]['text'])
+    r = requests.post(
+        f'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
+        headers={'x-goog-api-key': api},
+        json={
+            'contents': [
+                {'parts': [{'text': prompt}]}
+            ],
+            'generationConfig': {
+                'responseMimeType': 'application/json',
+                'temperature': 0.2
+            }
+        },
+        timeout=180
+    )
+
+    r.raise_for_status()
+
+    response = r.json()
+    parts = response['candidates'][0]['content']['parts']
+    raw_text = ''.join(
+        p.get('text', '') for p in parts
+        if not p.get('thought', False)
+    ).strip()
+
+    raw_text = re.sub(
+        r'^```(?:json)?\s*|\s*```$',
+        '',
+        raw_text
+    ).strip()
+
+    result = json.loads(raw_text)
+
+    if isinstance(result, list):
+        result = {'groups': result}
+
+    if not isinstance(result, dict):
+        raise ValueError('Unexpected AI response type')
+
+    if not isinstance(result.get('groups'), list):
+        raise ValueError('AI response has no valid groups list')
+
+    if not all(isinstance(g, dict) for g in result['groups']):
+        raise ValueError('Invalid group format')
+
+    print(
+        f"AI response OK: {len(result['groups'])} groups",
+        flush=True
+    )
+
+    return result
 brief={'date':end.strftime('%Y-%m-%d'),'session':'AM' if end.hour==7 else 'PM','start':start.isoformat(),'end':end.isoformat(),'status':status,'groups':{},'article_count':len(articles)}
 for cat in SOURCES:
  rows=[a for a in articles if a['category']==cat];groups=[]
